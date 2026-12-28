@@ -288,6 +288,8 @@ function MailboxManager({ refresh }: { refresh: () => Promise<void> }) {
 						<AdminField label="所属域名" hint={!editor.draft.id ? '邮箱地址所属域名须已添加。' : undefined}>
 							<input readOnly value={editor.draft.address.split('@')[1] || ''} placeholder="根据邮箱地址自动识别" />
 						</AdminField>
+						{domains.items.some(d => d.routingManaged && d.name === editor.draft.address.trim().toLowerCase().split('@')[1]) &&
+							<p className="workspace-help">创建时自动设置 Cloudflare 收件路由。</p>}
 						<AdminField label="显示名称">
 							<input
 								value={editor.draft.name}
@@ -299,6 +301,12 @@ function MailboxManager({ refresh }: { refresh: () => Promise<void> }) {
 						<Check label="启用邮箱" value={editor.draft.enabled} onChange={(enabled) => editor.setDraft({ ...editor.draft, enabled })} />
 						<p className="workspace-help">停用后保留历史邮件。此设置不覆盖所属域名的停用状态。</p>
 						{editor.draft.id && <>
+							{domains.items.some(d => d.routingManaged && d.name === editor.draft.address.split('@')[1]) &&
+								<Button variant="secondary" isDisabled={task.busy} onPress={() => {
+									void task.run(async () => {
+										await api(`/admin/mailboxes/${encodeURIComponent(editor.draft.id)}/route`, { method: 'POST' });
+									}, '收件路由已同步');
+								}}>同步收件路由</Button>}
 							<Button variant="secondary" isDisabled={task.busy} onPress={() => {
 								if (!window.confirm('生成激活链接会重置该邮箱的登录密码，并立即退出该账号的所有会话。继续吗？')) return;
 								void task.run(async () => {

@@ -33,6 +33,15 @@ export function configureDeploy(config, env) {
 		ACCESS_TEAM_DOMAIN: env.ACCESS_TEAM_DOMAIN,
 		ACCESS_AUD: env.ACCESS_AUD,
 	};
+	for (const key of ['RESEND_SENDER_DOMAIN', 'CF_EMAIL_DOMAIN']) {
+		if (!env[key]?.trim()) continue;
+		result.vars[key] = z.string().trim().toLowerCase().regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/).parse(env[key]);
+	}
+	if (result.vars.CF_EMAIL_DOMAIN) {
+		if (!/^[a-f0-9]{32}$/i.test(env.CF_EMAIL_ZONE_ID || '')) throw new Error('Invalid CF_EMAIL_ZONE_ID');
+		result.vars.CF_EMAIL_ZONE_ID = env.CF_EMAIL_ZONE_ID;
+		result.vars.CF_EMAIL_WORKER = env.WORKER_NAME;
+	}
 	result.d1_databases[0].database_id = env.D1_DATABASE_ID;
 	result.d1_databases[0].database_name = env.D1_DATABASE_NAME;
 	result.r2_buckets[0].bucket_name = env.R2_BUCKET_NAME;
