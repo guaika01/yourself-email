@@ -51,6 +51,9 @@ jobs:
       WEBHOOK_QUEUE_NAME: ${{ vars.WEBHOOK_QUEUE_NAME }}
       ACCESS_TEAM_DOMAIN: ${{ vars.ACCESS_TEAM_DOMAIN }}
       ACCESS_AUD: ${{ vars.ACCESS_AUD }}
+      RESEND_SENDER_DOMAIN: ${{ vars.RESEND_SENDER_DOMAIN }}
+      CF_EMAIL_DOMAIN: ${{ vars.CF_EMAIL_DOMAIN }}
+      CF_EMAIL_ZONE_ID: ${{ vars.CF_EMAIL_ZONE_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -70,14 +73,21 @@ jobs:
       - run: pnpm build
       - run: pnpm exec wrangler deploy --dry-run
       - run: pnpm db:migrate:remote
-      - name: Deploy with webhook secret
+      - name: Deploy with encrypted secrets
         env:
           WEBHOOK_MASTER_KEY: ${{ secrets.WEBHOOK_MASTER_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CF_EMAIL_ROUTING_TOKEN: ${{ secrets.CF_EMAIL_ROUTING_TOKEN }}
         run: |
           node --input-type=module <<'JS'
           import {writeFileSync} from 'node:fs';
           if (!process.env.WEBHOOK_MASTER_KEY || Buffer.from(process.env.WEBHOOK_MASTER_KEY, 'base64').length !== 32) throw new Error('WEBHOOK_MASTER_KEY must be a base64-encoded 32-byte secret');
-          writeFileSync(`${process.env.RUNNER_TEMP}/mail-secrets.json`, JSON.stringify({WEBHOOK_MASTER_KEY: process.env.WEBHOOK_MASTER_KEY}), {mode:0o600});
+          if (process.env.RESEND_SENDER_DOMAIN && !process.env.RESEND_API_KEY) throw new Error('Missing RESEND_API_KEY');
+          if (process.env.CF_EMAIL_DOMAIN && !process.env.CF_EMAIL_ROUTING_TOKEN) throw new Error('Missing CF_EMAIL_ROUTING_TOKEN');
+          const secrets = {WEBHOOK_MASTER_KEY: process.env.WEBHOOK_MASTER_KEY};
+          if (process.env.RESEND_SENDER_DOMAIN) secrets.RESEND_API_KEY = process.env.RESEND_API_KEY;
+          if (process.env.CF_EMAIL_DOMAIN) secrets.CF_EMAIL_ROUTING_TOKEN = process.env.CF_EMAIL_ROUTING_TOKEN;
+          writeFileSync(`${process.env.RUNNER_TEMP}/mail-secrets.json`, JSON.stringify(secrets), {mode:0o600});
           JS
           trap 'rm -f "$RUNNER_TEMP/mail-secrets.json"' EXIT
           pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/mail-secrets.json"

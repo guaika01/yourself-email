@@ -5,12 +5,14 @@ import { domainInput, grantInput, mailboxInput } from '../shared/contracts';
 import { ApiError, chunks, db, id, ok, type AppEnv } from './core';
 import { domains, mailboxes, users, grants } from './schema';
 import { createMailboxInvite } from './local-auth';
+import { ensureRouting, managedRouting } from './routing';
 export const admin = new Hono<AppEnv>();
 admin.use('*', async (c, next) => {
 	if (!c.get('user').isAdmin) throw new ApiError(403, 'FORBIDDEN', '需要管理员权限');
 	await next();
 });
-admin.get('/domains', async (c) => c.json(ok(await db(c.env).select().from(domains).orderBy(domains.name))));
+admin.get('/domains', async (c) => c.json(ok((await db(c.env).select().from(domains).orderBy(domains.name))
+	.map(d => ({ ...d, routingManaged: managedRouting(c.env, `mailbox@${d.name}`) })))));
 admin.post('/domains', async (c) => {
 	const body = domainInput.parse(await c.req.json());
 	const row = await db(c.env)
@@ -35,6 +37,13 @@ admin.patch('/domains/:id', async (c) => {
 });
 admin.get('/mailboxes', async (c) => c.json(ok(await db(c.env).select().from(mailboxes).orderBy(mailboxes.address))));
 admin.post('/mailboxes/:id/invite', async (c) => c.json(ok(await createMailboxInvite(c.env, c.req.param('id')))));
+admin.post('/mailboxes/:id/route', async (c) => {
+	const row = await db(c.env).select().from(mailboxes).where(eq(mailboxes.id, c.req.param('id'))).get();
+	if (!row) throw new ApiError(404, 'NOT_FOUND', '邮箱不存在');
+	if (!managedRouting(c.env, row.address)) throw new ApiError(400, 'ROUTING_DOMAIN', '此域名未配置自动收件路由');
+	await ensureRouting(c.env, row.address);
+	return c.json(ok(true));
+});
 admin.post('/mailboxes', async (c) => {
 	const body = mailboxInput.parse(await c.req.json());
 	const domain = await db(c.env)
@@ -43,6 +52,9 @@ admin.post('/mailboxes', async (c) => {
 		.where(eq(domains.name, body.address.split('@')[1]))
 		.get();
 	if (!domain) throw new ApiError(400, 'DOMAIN_REQUIRED', '请先添加对应域名');
+	const existing = await db(c.env).select({ id: mailboxes.id }).from(mailboxes).where(eq(mailboxes.address, body.address)).get();
+	if (existing) throw new ApiError(409, 'MAILBOX_EXISTS', '邮箱地址已存在');
+	await ensureRouting(c.env, body.address);
 	const row = await db(c.env)
 		.insert(mailboxes)
 		.values({ id: id(), domainId: domain.id, ...body, createdAt: Date.now() })

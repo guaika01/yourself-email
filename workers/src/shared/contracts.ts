@@ -51,6 +51,7 @@ export interface Domain {
 	name: string;
 	enabled: boolean;
 	createdAt: number;
+	routingManaged?: boolean;
 }
 export interface Mailbox {
 	id: string;

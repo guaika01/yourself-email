@@ -4,6 +4,7 @@ import { attachments, messages, sendRequests, apiSendRequests, mailboxes } from 
 import { mailboxAccess, messageAccess } from './permissions';
 import { apiMailbox, type MachineIdentity } from './api-auth';
 import type { Address, Identity, SendInput, SendResult } from '../shared/contracts';
+import { sendViaResend, useResend } from './resend';
 // The deployed binding requires a string name on address objects. Use the
 // supported plain-string form when no display name was supplied.
 function sendAddress({ email, name }: Address): string | { email: string; name: string } {
@@ -171,7 +172,15 @@ export async function sendEmail(
 		await access();
 		stage = 'provider_send';
 		invoked = true;
-		const result = await env.EMAIL.send({
+		const headers = {
+			...(parent?.messageId ? { 'In-Reply-To': parent.messageId } : {}),
+			...(refs.length ? { References: refs.join(' ') } : {}),
+		};
+		const result = useResend(env, mailbox.address) ? await sendViaResend(env, {
+			from: { email: mailbox.address, name: mailbox.name || undefined },
+			to: input.to, cc: input.cc, bcc: input.bcc, subject: input.subject,
+			text: input.text || undefined, html: input.html, attachments: payloadFiles, headers,
+		}, mid) : await env.EMAIL.send({
 			from: sendAddress({ email: mailbox.address, name: mailbox.name }),
 			to: input.to.map(sendAddress),
 			cc: input.cc.map(sendAddress),
@@ -180,10 +189,7 @@ export async function sendEmail(
 			text: input.text || undefined,
 			html: input.html,
 			attachments: payloadFiles,
-			headers: {
-				...(parent?.messageId ? { 'In-Reply-To': parent.messageId } : {}),
-				...(refs.length ? { References: refs.join(' ') } : {}),
-			},
+			headers,
 		});
 		stage = 'persist_acceptance';
 		await conn.update(messages).set({ sendState: 'accepted', messageId: result.messageId, errorCode: null }).where(eq(messages.id, mid));

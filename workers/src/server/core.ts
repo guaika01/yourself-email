@@ -22,6 +22,12 @@ export interface Bindings {
 	ASSETS: Fetcher;
 	WEBHOOK_QUEUE?: Queue<{ deliveryId: string }>;
 	WEBHOOK_MASTER_KEY?: string;
+	RESEND_API_KEY?: string;
+	RESEND_SENDER_DOMAIN?: string;
+	CF_EMAIL_ROUTING_TOKEN?: string;
+	CF_EMAIL_ZONE_ID?: string;
+	CF_EMAIL_DOMAIN?: string;
+	CF_EMAIL_WORKER?: string;
 	APP_URL: string;
 	ADMIN_EMAIL?: string;
 	ACCESS_TEAM_DOMAIN: string;

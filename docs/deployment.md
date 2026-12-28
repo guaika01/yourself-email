@@ -81,3 +81,20 @@ PR、`codex/**`、`main` 都运行检查。生产发布仅由 Actions 中针对 
 - 上线后检查 Workers 日志中的 `oidc_callback_failed`、`email_send_failed`、运行时 email 失败及 R2/D1 错误；日志不包含正文、令牌和 Secret。
 
 旧部署、旧数据库及现有邮件收件路由保留。真实域名接入后再在后台创建对应邮箱；不要把旧数据库 ID 配置给 v2。
+# Optional Resend sending and Cloudflare routing
+
+For a subdomain such as `inbox.example.com`, verify the domain in Resend for sending. Add only the DNS records shown for sending. Keep the existing Cloudflare inbound MX records and the root domain's MX records unchanged.
+
+Set the following GitHub **production environment** variables to enable the integration:
+
+| Variable | Value |
+| --- | --- |
+| `RESEND_SENDER_DOMAIN` | Exact verified sending domain, for example `inbox.example.com` |
+| `CF_EMAIL_DOMAIN` | Exact inbound subdomain managed by the Worker |
+| `CF_EMAIL_ZONE_ID` | Cloudflare zone ID containing the subdomain |
+
+Add production environment secrets `RESEND_API_KEY` and `CF_EMAIL_ROUTING_TOKEN`. Use a Resend sending-only key restricted to the verified domain and a Cloudflare token with Email Routing Rules Edit for the single zone. The deployment workflow transfers these to encrypted Worker secrets. The Worker name is taken from `WORKER_NAME`.
+
+New mailboxes in the configured domain receive a literal Cloudflare rule before the database record is created. Existing mailboxes can use **同步收件路由** in the editor. Conflicting rules are preserved and reported. The subdomain must already have Cloudflare Email Routing DNS configured. Other domains retain their existing behavior. A token with zone-wide rule access can affect other rules if compromised, so rotate it on expiry and keep it secret.
+
+Resend processes outgoing addresses, message bodies and attachments for the configured domain. Sending acceptance does not guarantee delivery. Check the Resend dashboard for delivery status and plan limits.
