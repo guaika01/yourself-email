@@ -4,7 +4,7 @@ import { Paperclip, Send, X } from 'lucide-react';
 import { api, errorText, json, HttpError } from './api';
 import { Field, Notice, SelectField } from './ui';
 import type { Attachment, Mailbox, MessageDetail, SendInput, SendResult } from '../shared/contracts';
-const statuses = { pending: '正在提交', accepted: 'Cloudflare 已接受', failed: '发送失败', unknown: '结果不确定' };
+const statuses = { pending: '正在提交', accepted: '平台已接受', failed: '发送失败', unknown: '结果不确定' };
 export function Compose({
 	boxes,
 	initial,
