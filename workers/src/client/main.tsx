@@ -7,10 +7,12 @@ import { api, errorText, HttpError } from './api';
 import { Brand, Empty, Notice } from './ui';
 import { MailboxApp } from './mail';
 import { AdminApp } from './admin';
+import { MailboxLogin } from './mailbox-login';
 import type { Identity, Mailbox } from '../shared/contracts';
 import './styles.css';
 import './mail.css';
 function App() {
+	const [activationToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('activate') || '');
 	const [user, setUser] = useState<Identity | null>(null),
 		[boxes, setBoxes] = useState<Mailbox[]>([]),
 		[loading, setLoading] = useState(true),
@@ -33,10 +35,12 @@ function App() {
 		}
 	}, []);
 	useEffect(() => {
+		if (activationToken) window.history.replaceState(null, '', window.location.pathname + window.location.search);
 		void refresh();
 		const timer = setInterval(() => void refresh(), 30_000);
 		return () => clearInterval(timer);
-	}, [refresh]);
+	}, [refresh, activationToken]);
+	if (activationToken) return <MailboxLogin activationToken={activationToken} initialError="" />;
 	if (loading)
 		return (
 			<div className="login-wrap">
@@ -44,37 +48,7 @@ function App() {
 				<p className="muted">正在连接邮件空间…</p>
 			</div>
 		);
-	if (!user)
-		return (
-			<div className="login-page">
-				<div className="login-card">
-					<Brand />
-					<span className="eyebrow">YOUR MAIL, YOUR SPACE</span>
-					<h1>
-						每个地址，
-						<br />
-						都有自己的归属。
-					</h1>
-					<p>
-						一个账号，管理多个域名下的邮箱。
-						<br />
-						安全登录，回到你的邮件空间。
-					</p>
-					{new URLSearchParams(location.search).has('auth_error') && (
-						<Notice error>登录未完成，请通过 Cloudflare Access 验证邮箱。</Notice>
-					)}
-					{error && <Notice error>{error}</Notice>}
-					<Button size="lg" onPress={() => window.location.assign('/cdn-cgi/access/login')}>
-						去登录 <span aria-hidden>↗</span>
-					</Button>
-					<small>邮箱由管理员分配 · 登录后即可访问已授权邮箱</small>
-				</div>
-				<div className="login-art" aria-hidden>
-					<img className="login-art-image" src="/images/login-mailbox-sanctuary-v2.webp" alt="" fetchPriority="high" />
-					<span>让沟通有序发生。</span>
-				</div>
-			</div>
-		);
+	if (!user) return <MailboxLogin activationToken="" initialError={error} />;
 	return (
 		<div className="app">
 			<header className="app-header">
@@ -112,7 +86,7 @@ function App() {
 								<Dropdown.Item
 									id="logout"
 									textValue="退出登录"
-						onAction={() => window.location.assign('/cdn-cgi/access/logout')}
+						onAction={() => void api('/auth/logout', { method: 'POST' }).then(() => window.location.replace('/')).catch(e => setError(errorText(e)))}
 								>
 									<LogOut size={16} />
 									<Label>退出登录</Label>

@@ -32,6 +32,8 @@ beforeEach(async () => {
 			'attachments',
 			'messages',
 			'sessions',
+			'mailbox_credentials',
+			'login_limits',
 			'login_transactions',
 			'mailbox_grants',
 			'mailboxes',

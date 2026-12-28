@@ -167,6 +167,7 @@ function MailboxManager({ refresh }: { refresh: () => Promise<void> }) {
 		domains = useAdminList<Domain>('/admin/domains'),
 		task = useAdminTask();
 	const editor = useAdminEditor({ id: '', address: '', name: '', enabled: true });
+	const [invite, setInvite] = useState<{ address: string; url: string } | null>(null);
 	const [search, setSearch] = useState(''),
 		[domain, setDomain] = useState('');
 	const filtered = list.items.filter(
@@ -243,7 +244,7 @@ function MailboxManager({ refresh }: { refresh: () => Promise<void> }) {
 												size="sm"
 												variant="secondary"
 												isDisabled={task.busy}
-												onPress={() => editor.begin({ id: row.id, address: row.address, name: row.name, enabled: !!row.enabled })}
+												onPress={() => { setInvite(null); editor.begin({ id: row.id, address: row.address, name: row.name, enabled: !!row.enabled }); }}
 												aria-label={`编辑邮箱 ${row.address}`}
 											>
 												编辑
@@ -297,6 +298,18 @@ function MailboxManager({ refresh }: { refresh: () => Promise<void> }) {
 						</AdminField>
 						<Check label="启用邮箱" value={editor.draft.enabled} onChange={(enabled) => editor.setDraft({ ...editor.draft, enabled })} />
 						<p className="workspace-help">停用后保留历史邮件。此设置不覆盖所属域名的停用状态。</p>
+						{editor.draft.id && <>
+							<Button variant="secondary" isDisabled={task.busy} onPress={() => {
+								if (!window.confirm('生成激活链接会重置该邮箱的登录密码，并立即退出该账号的所有会话。继续吗？')) return;
+								void task.run(async () => {
+									const result = await api<{ token: string }>(`/admin/mailboxes/${encodeURIComponent(editor.draft.id)}/invite`, { method: 'POST' });
+									setInvite({ address: editor.draft.address, url: `${window.location.origin}/#activate=${result.token}` });
+								}, '激活链接已生成');
+							}}>生成登录激活链接</Button>
+							{invite?.address === editor.draft.address && <AdminField label="一次性激活链接" hint="有效期 24 小时，请通过安全渠道交给邮箱使用者。">
+								<input readOnly value={invite.url} onFocus={e => e.target.select()} />
+							</AdminField>}
+						</>}
 					</AdminInspector>
 				)}
 			</div>

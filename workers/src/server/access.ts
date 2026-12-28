@@ -2,6 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { ApiError, type Bindings, type Ctx } from './core';
 import { resolveIdentity } from './auth';
 import { emailSchema } from '../shared/contracts';
+import { sessionIdentity } from './local-auth';
 
 type KeySet = ReturnType<typeof createRemoteJWKSet>;
 const keySets = new Map<string, KeySet>();
@@ -29,13 +30,21 @@ export async function verifyAccessToken(token: string, env: Pick<Bindings, 'ACCE
 		const email = emailSchema.safeParse(payload.email);
 		if (payload.type !== 'app' || typeof payload.sub !== 'string' || !payload.sub || !email.success)
 			throw new Error('Invalid Access identity');
-		return { issuer, sub: payload.sub, email: email.data };
+		return { issuer, sub: payload.sub, email: email.data, expiresAt: (payload.exp as number) * 1000 };
 	} catch {
 		throw new ApiError(401, 'UNAUTHENTICATED', '请通过 Cloudflare Access 登录');
 	}
 }
 
 export async function authenticate(c: Ctx) {
+	const session = await sessionIdentity(c);
+	if (session) {
+		const adminEmail = emailSchema.safeParse(c.env.ADMIN_EMAIL);
+		const user = { id: session.id, email: session.email, emailVerified: session.emailVerified,
+			isAdmin: session.issuer === c.env.ACCESS_TEAM_DOMAIN && adminEmail.success && session.email === adminEmail.data };
+		c.set('user', user);
+		return user;
+	}
 	const token = c.req.header('Cf-Access-Jwt-Assertion');
 	if (!token) throw new ApiError(401, 'UNAUTHENTICATED', '请通过 Cloudflare Access 登录');
 	const identity = await verifyAccessToken(token, c.env);

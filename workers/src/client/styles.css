@@ -1535,3 +1535,6 @@ td strong {
 		max-width: 100%;
 	}
 }
+.mailbox-login-form { display: grid; gap: 1rem; margin: 1rem 0; }
+.mailbox-login-form label { display: grid; gap: .35rem; font-size: .9rem; }
+.mailbox-login-form input { width: 100%; border: 1px solid #b9bec9; border-radius: .65rem; padding: .7rem .85rem; background: transparent; color: inherit; }
