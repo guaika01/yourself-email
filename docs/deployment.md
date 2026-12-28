@@ -61,11 +61,15 @@ JSON 文件内容为 `{"SSO_CLIENT_SECRET":"实际值"}`，放在仓库外，部
 
 ## 5. GitHub Actions
 
-`production` environment Variables：`ADMIN_EMAIL`、`APP_URL`、`D1_DATABASE_ID`、`R2_BUCKET_NAME`、`SSO_CLIENT_ID`、`SSO_RESOURCE`，可选 `SSO_ISSUER`。
+`production` environment Variables：`WORKER_NAME`、`ADMIN_EMAIL`、`APP_URL`、`D1_DATABASE_ID`、`D1_DATABASE_NAME`、`R2_BUCKET_NAME`、`SSO_CLIENT_ID`、`SSO_RESOURCE`，可选 `SSO_ISSUER` 和 `WEBHOOK_QUEUE_NAME`。未设置队列名时使用 `yourself-email-webhooks`，请提前创建该队列。
 
-Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`SSO_CLIENT_SECRET`。Token 需要目标账号的 Workers 脚本发布、D1 迁移及 R2/Email 绑定所需权限，按 Cloudflare 对所用命令的当前权限要求配置。
+Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`SSO_CLIENT_SECRET`、`WEBHOOK_MASTER_KEY`。Token 需要目标账号的 Workers 脚本发布、D1 迁移及 R2/Email/Queue 绑定所需权限，按 Cloudflare 对所用命令的当前权限要求配置。Webhook 密钥为 base64 编码的 32 字节随机值，已有部署应保留原值以解密已保存的 Webhook 密钥。
 
-PR、`codex/**`、`main` 都运行类型检查、集成测试和部署 dry-run。只在 main 且检查成功后进入 production job，应用增量迁移、构建并以 secrets file 发布。可在 GitHub environment 设置发布审批。
+PR、`codex/**`、`main` 都运行检查。生产发布仅由 Actions 中针对 main 的手动运行触发，检查、配置和凭据验证通过后构建并执行 dry-run，再应用增量迁移并发布。可在 GitHub environment 设置发布审批。
+
+生产配置生成时使用 `WORKER_NAME` 作为目标 Worker，并从 `APP_URL` 的域名生成自定义域路由。已有部署应先核对 Worker 名称、域名和数据库 ID。使用 GitHub Actions 发布时，请在 Cloudflare 的 Workers Builds 中停用同一 Worker 的自动部署，避免两个流程互相覆盖。Cloudflare Email Routing 仍需单独配置。
+
+例如目标 Worker 为 `yourself-email` 且应用域名为 `mail.xmsuguo.com` 时，分别填写 `WORKER_NAME=yourself-email` 和 `APP_URL=https://mail.xmsuguo.com`。其余资源标识和 SSO 信息须填写实际值。
 
 ## 6. 切换与回退
 
