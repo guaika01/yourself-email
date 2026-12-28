@@ -70,6 +70,11 @@ jobs:
         env:
           WEBHOOK_MASTER_KEY: ${{ secrets.WEBHOOK_MASTER_KEY }}
         run: node scripts/validate-deploy-secrets.mjs
+      - name: Check managed mail integrations
+        env:
+          CF_EMAIL_ROUTING_TOKEN: ${{ secrets.CF_EMAIL_ROUTING_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node scripts/check-mail-integrations.mjs
       - run: pnpm build
       - run: pnpm exec wrangler deploy --dry-run
       - run: pnpm db:migrate:remote
