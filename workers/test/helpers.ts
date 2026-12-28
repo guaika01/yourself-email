@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers';
-import { db, sha, type Bindings } from '../src/server/core';
-import { users, domains, mailboxes, grants, sessions, messages } from '../src/server/schema';
+import { db, type Bindings } from '../src/server/core';
+import { users, domains, mailboxes, grants, messages } from '../src/server/schema';
+import { SignJWT } from 'jose';
+import { privateKey } from './access-keys';
 import type { Identity } from '../src/shared/contracts';
 import app from '../src/server/app';
 export const testEnv = () => env as unknown as Bindings;
@@ -24,10 +26,14 @@ export async function seed() {
 		{ id: 'g1', userId: reader.id, mailboxId: 'box1', canRead: true, canSend: false },
 		{ id: 'g2', userId: sender.id, mailboxId: 'box1', canRead: false, canSend: true },
 	]);
-	for (const user of [admin, reader, sender])
-		await conn.insert(sessions).values({ hash: await sha(`token-${user.id}`), userId: user.id, expiresAt: Date.now() + 86400000 });
 }
-export function request(
+export async function accessToken(user: Identity, overrides: Record<string, unknown> = {}) {
+	return new SignJWT({ email: user.email, type: 'app', ...overrides })
+		.setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+		.setIssuer('https://test-team.cloudflareaccess.com').setAudience('a'.repeat(64))
+		.setSubject(user.id).setIssuedAt().setExpirationTime('1h').sign(privateKey);
+}
+export async function request(
 	path: string,
 	user: Identity | null = admin,
 	method = 'GET',
@@ -41,7 +47,7 @@ export function request(
 			method,
 			headers: {
 				Origin: 'https://mail.example.test',
-				...(user ? { Cookie: `ym_session=token-${user.id}` } : {}),
+				...(user ? { 'Cf-Access-Jwt-Assertion': await accessToken(user) } : {}),
 				...(body ? { 'Content-Type': 'application/json' } : {}),
 				...headers,
 			},

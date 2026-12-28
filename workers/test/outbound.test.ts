@@ -1,6 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { seed, testEnv, sender, reader, storedMessage, draft, request, admin } from './helpers';
+import { seed, testEnv, sender, reader, storedMessage, draft, request, admin, accessToken } from './helpers';
 import { db, MAX_MESSAGE } from '../src/server/core';
 import { attachments, mailboxes, messages } from '../src/server/schema';
 import { sendEmail, estimateMessageBytes } from '../src/server/outbound';
@@ -140,7 +140,7 @@ describe('outbound mail, idempotency and attachments', () => {
 			await import('../src/server/app')
 		).app.request(
 			'https://mail.example.test/api/attachments',
-			{ method: 'POST', headers: { Origin: 'https://mail.example.test', Cookie: 'ym_session=token-sender' }, body: form },
+			{ method: 'POST', headers: { Origin: 'https://mail.example.test', 'Cf-Access-Jwt-Assertion': await accessToken(sender) }, body: form },
 			env,
 		);
 		expect(res.status).toBe(201);

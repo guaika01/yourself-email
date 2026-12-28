@@ -12,10 +12,8 @@ export default defineConfig({
 				bindings: {
 					APP_URL: 'https://mail.example.test',
 					ADMIN_EMAIL: 'admin@example.test',
-					SSO_ISSUER: 'https://sso.hocgin.top/api/auth',
-					SSO_CLIENT_ID: 'test-client',
-					SSO_CLIENT_SECRET: 'test-secret',
-					SSO_RESOURCE: 'urn:mail:test',
+					ACCESS_TEAM_DOMAIN: 'https://test-team.cloudflareaccess.com',
+					ACCESS_AUD: 'a'.repeat(64),
 					WEBHOOK_MASTER_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
 				},
 			},

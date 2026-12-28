@@ -24,10 +24,8 @@ export interface Bindings {
 	WEBHOOK_MASTER_KEY?: string;
 	APP_URL: string;
 	ADMIN_EMAIL?: string;
-	SSO_ISSUER: string;
-	SSO_CLIENT_ID: string;
-	SSO_CLIENT_SECRET: string;
-	SSO_RESOURCE: string;
+	ACCESS_TEAM_DOMAIN: string;
+	ACCESS_AUD: string;
 }
 export type AppEnv = {
 	Bindings: Bindings;

@@ -61,10 +61,10 @@ function App() {
 						安全登录，回到你的邮件空间。
 					</p>
 					{new URLSearchParams(location.search).has('auth_error') && (
-						<Notice error>登录未完成，请重试。请确认邮箱已验证；如持续失败，请联系管理员检查 SSO 配置。</Notice>
+						<Notice error>登录未完成，请通过 Cloudflare Access 验证邮箱。</Notice>
 					)}
 					{error && <Notice error>{error}</Notice>}
-					<Button size="lg" onPress={() => window.location.assign('/api/auth/login')}>
+					<Button size="lg" onPress={() => window.location.assign('/cdn-cgi/access/login')}>
 						去登录 <span aria-hidden>↗</span>
 					</Button>
 					<small>邮箱由管理员分配 · 登录后即可访问已授权邮箱</small>
@@ -112,14 +112,7 @@ function App() {
 								<Dropdown.Item
 									id="logout"
 									textValue="退出登录"
-									onAction={() =>
-										void api('/auth/logout', { method: 'POST' })
-											.then(() => {
-												setUser(null);
-												setBoxes([]);
-											})
-											.catch((e) => setError(errorText(e)))
-									}
+						onAction={() => window.location.assign('/cdn-cgi/access/logout')}
 								>
 									<LogOut size={16} />
 									<Label>退出登录</Label>

@@ -43,9 +43,8 @@
   "vars": {
     "APP_URL": "https://mail.hocg.in",
     "ADMIN_EMAIL": "admin@example.com",
-    "SSO_ISSUER": "https://sso.hocgin.top/api/auth",
-    "SSO_CLIENT_ID": "",
-    "SSO_RESOURCE": ""
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
   },
   "queues": {
     "producers": [
