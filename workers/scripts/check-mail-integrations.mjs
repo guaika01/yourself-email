@@ -2,16 +2,7 @@
 if (process.env.CF_EMAIL_DOMAIN) {
 	const token = process.env.CF_EMAIL_ROUTING_TOKEN;
 	if (!token || !/^[a-f0-9]{32}$/i.test(process.env.CF_EMAIL_ZONE_ID || '')) throw new Error('Missing routing configuration');
-	console.log('Credential metadata:', JSON.stringify({
-		cloudflareLength: token.length,
-		cloudflareUserPrefix: token.startsWith('cfut_'),
-		cloudflareAccountPrefix: token.startsWith('cfat_'),
-		cloudflareResendPrefix: token.startsWith('re_'),
-		cloudflareValidCharacters: /^[A-Za-z0-9_-]+$/.test(token),
-		resendLength: (process.env.RESEND_API_KEY || '').length,
-		resendPrefixValid: (process.env.RESEND_API_KEY || '').startsWith('re_'),
-	}));
-	console.log('Cloudflare token format:', token.startsWith('cfut_') ? 'user token' : token.startsWith('cfat_') ? 'account token' : 'other');
+	if (token.startsWith('re_') || !/^[A-Za-z0-9_-]+$/.test(token)) throw new Error('Invalid Cloudflare token format');
 	const response = await fetch(`https://api.cloudflare.com/client/v4/zones/${process.env.CF_EMAIL_ZONE_ID}/email/routing/rules?page=1&per_page=50`, {
 		headers: { Authorization: `Bearer ${token}` },
 	});
