@@ -61,11 +61,5 @@
         "max_retries": 5
       }
     ]
-  },
-  "routes": [
-    {
-      "pattern": "mail.hocg.in",
-      "custom_domain": true
-    }
-  ]
+  }
 }

@@ -40,8 +40,9 @@ export function configureDeploy(config, env) {
 		for (const queue of [...result.queues.producers, ...result.queues.consumers])
 			queue.queue = env.WEBHOOK_QUEUE_NAME;
 	}
-	// The example route belongs to the upstream project. Always target APP_URL.
-	result.routes = [{ pattern: app.hostname, custom_domain: true }];
+	// Custom domains are managed in the Cloudflare dashboard. Omitting routes
+	// avoids requiring zone discovery permissions during every code deployment.
+	delete result.routes;
 	return result;
 }
 
