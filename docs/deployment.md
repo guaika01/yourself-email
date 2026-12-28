@@ -19,20 +19,19 @@ pnpm db:migrate:remote
 
 兼容日期固定为 `2026-11-10`，对应本次验证所用 workerd 支持的最新日期。
 
-## 2. 注册 Dove SSO Web 客户端
+## 2. 配置 Cloudflare Access
 
-在 `https://sso.hocgin.top/admin/clients/` 使用已验证管理员身份创建 Web（保密）客户端，登记精确回调 `https://<应用域名>/api/auth/callback`，开启 `openid profile email` scopes，取得 Client ID、Client Secret 和 Resource/Audience。
+在 Cloudflare Zero Trust 的 Access 应用中添加自托管应用，目标填写应用域名。为个人使用创建 Allow 策略，仅包含管理员邮箱，并启用可用的邮箱验证登录方式。不要添加 Everyone 规则。
 
-- `APP_URL` 为应用 HTTPS origin，不带子路径。
-- `SSO_ISSUER` 默认 `https://sso.hocgin.top/api/auth`；也可使用 `.com` 对应 issuer，每次流程固定为一个 issuer。
-- `SSO_CLIENT_ID` 和 `SSO_RESOURCE` 写入 vars。
-- `ADMIN_EMAIL` 指定唯一管理员的 SSO 登录邮箱；未配置或无效时无管理员。
-- `SSO_CLIENT_SECRET` 通过 Wrangler Secret 或下文的 JSON secrets file 提供，不提交到仓库。
-- 业务会话固定 24 小时，退出只撤销本应用会话。无刷新令牌、跨应用注销或 SSO Cookie 共享。
+- 从应用的其他设置中复制 Application Audience (AUD) Tag。
+- 从 Zero Trust 设置中获取团队域名，格式为 `https://<team>.cloudflareaccess.com`。
+- 将两者分别设置为 `ACCESS_AUD` 和 `ACCESS_TEAM_DOMAIN`。应用验证 Access JWT 的签名、issuer、audience 和有效期。
+- `ADMIN_EMAIL` 应与 Access 验证的管理员邮箱一致。现有 Dove 身份绑定会拒绝自动重新绑定，需要先核查并迁移对应用户身份。
+- 域名级 Access 保护也会限制外部 API 客户端；如需开放机器 API，须单独设计受保护的服务访问策略，并保留应用的 Bearer 权限检查。
 
 ## 3. 构建、配置和部署
 
-可直接编辑非敏感 Wrangler vars/bindings，也可设置 shell 环境变量 `ADMIN_EMAIL APP_URL D1_DATABASE_ID R2_BUCKET_NAME SSO_CLIENT_ID SSO_RESOURCE` 后执行 `node scripts/configure-deploy.mjs`。该脚本只生成非敏感配置。
+可直接编辑非敏感 Wrangler vars/bindings，也可设置 shell 环境变量 `ADMIN_EMAIL APP_URL D1_DATABASE_ID R2_BUCKET_NAME ACCESS_TEAM_DOMAIN ACCESS_AUD` 后执行 `node scripts/configure-deploy.mjs`。该脚本只生成非敏感配置。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -45,9 +44,9 @@ pnpm build
 pnpm exec wrangler deploy --secrets-file /absolute/path/mail-secrets.json
 ```
 
-JSON 文件内容为 `{"SSO_CLIENT_SECRET":"实际值"}`，放在仓库外，部署后删除。已有部署也可用 `wrangler secret put SSO_CLIENT_SECRET` 交互录入；该命令会发布新版本。不要将 Secret 放进命令参数。
+JSON 文件只包含 WEBHOOK_MASTER_KEY，保存在仓库外，部署后删除。不要将 Secret 放进命令参数。
 
-使用 Cloudflare 控制台为新 Worker 绑定 Web 自定义域名。先在临时应用域名验证 SSO 和权限，正式切换时同步修改 APP_URL 和 SSO 回调注册。
+使用 Cloudflare 控制台为新 Worker 绑定 Web 自定义域名。先在临时应用域名验证 SSO 和权限，正式切换时同步修改 APP_URL 和 Access 应用目标。
 
 ## 4. 连接每个邮件域名
 
@@ -63,7 +62,7 @@ JSON 文件内容为 `{"SSO_CLIENT_SECRET":"实际值"}`，放在仓库外，部
 
 `production` environment Variables：`WORKER_NAME`、`ADMIN_EMAIL`、`APP_URL`、`D1_DATABASE_ID`、`D1_DATABASE_NAME`、`R2_BUCKET_NAME`、`SSO_CLIENT_ID`、`SSO_RESOURCE`，可选 `SSO_ISSUER` 和 `WEBHOOK_QUEUE_NAME`。未设置队列名时使用 `yourself-email-webhooks`，请提前创建该队列。
 
-Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`SSO_CLIENT_SECRET`、`WEBHOOK_MASTER_KEY`。Token 需要目标账号的 Workers 脚本发布、D1 迁移及 R2/Email/Queue 绑定所需权限，按 Cloudflare 对所用命令的当前权限要求配置。Webhook 密钥为 base64 编码的 32 字节随机值，已有部署应保留原值以解密已保存的 Webhook 密钥。
+Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`WEBHOOK_MASTER_KEY`。Token 需要目标账号的 Workers 脚本发布、D1 迁移及 R2/Email/Queue 绑定所需权限，按 Cloudflare 对所用命令的当前权限要求配置。Webhook 密钥为 base64 编码的 32 字节随机值，已有部署应保留原值以解密已保存的 Webhook 密钥。
 
 PR、`codex/**`、`main` 都运行检查。生产发布仅由 Actions 中针对 main 的手动运行触发，检查、配置和凭据验证通过后构建并执行 dry-run，再应用增量迁移并发布。可在 GitHub environment 设置发布审批。
 

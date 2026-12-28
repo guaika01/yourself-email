@@ -12,7 +12,7 @@
 
 > 1.0.0 版本已归档至 [1.x.x 分支](https://github.com/hocgin/yourself-email/tree/1.x.x)。
 
-部署在一个 Cloudflare Worker 中的多域名私人邮箱。React 19 + Vite + HeroUI v3 界面，Hono API，Dove SSO 标准 OIDC 登录，D1 元数据和私有 R2 正文／附件存储。通过 Email Routing 收信，通过 Cloudflare Email Service 原生发信。
+部署在一个 Cloudflare Worker 中的多域名私人邮箱。React 19 + Vite + HeroUI v3 界面，Hono API，Cloudflare Access 登录，D1 元数据和私有 R2 正文／附件存储。通过 Email Routing 收信，通过 Cloudflare Email Service 原生发信。
 
 唯一应用目录为 `workers/`。旧 Pages、Next.js、MailChannels 和通配管理员已移除。
 
@@ -21,7 +21,7 @@
 - **多域名邮箱**：统一管理多个域名与邮箱，支持手动建箱、首次来信自动建箱、显示名称及域名／邮箱启停。
 - **邮件收发**：通过 Email Routing 收信、Cloudflare Email Service 发信，支持回复、抄送、密送、附件上传与下载，以及发送状态查询和失败后编辑重试。
 - **邮件管理**：收件箱、已发送、归档、垃圾箱、已读／未读标记、未读筛选、主题／发件人／摘要搜索及会话记录。
-- **SSO 与共享授权**：Dove SSO 标准 OIDC 登录，按账号分配多个邮箱，读取和发送权限独立配置；多个账号可共享邮箱与邮件状态。
+- **SSO 与共享授权**：Cloudflare Access 登录，按账号分配多个邮箱，读取和发送权限独立配置；多个账号可共享邮箱与邮件状态。
 - **管理后台**：域名、邮箱、账号授权、API 密钥、邮件模板、Webhook 和 API 调用日志集中管理，支持桌面与移动端布局。
 - **外部 API**：通过 Bearer API Key 按邮箱授权收发邮件与读取附件，支持权限范围、有效期、停用／撤销、分钟／日配额和幂等发送。
 - **邮件模板**：编辑主题、HTML 与纯文本，定义变量、默认值和模拟值，支持沙箱预览、测试发送、草稿版本、独立发布及可用邮箱限制。
@@ -88,9 +88,9 @@ pnpm deploy:check
 
 ## 部署
 
-按 [完整部署指南](docs/deployment.md) 创建**新的** D1 和 R2、配置 SSO 客户端、部署及切换域名。旧数据库不会被迁移或清空。
+按 [完整部署指南](docs/deployment.md) 创建**新的** D1 和 R2、配置 Cloudflare Access、部署及切换域名。旧数据库不会被迁移或清空。
 
-生产配置需要 `ADMIN_EMAIL`、`APP_URL`、`SSO_ISSUER`、`SSO_CLIENT_ID`、`SSO_RESOURCE`、Secret `SSO_CLIENT_SECRET` 以及 `DB`、`MAIL_STORAGE`、`EMAIL` 绑定。
+生产配置需要 `ADMIN_EMAIL`、`APP_URL`、`ACCESS_TEAM_DOMAIN`、`ACCESS_AUD` 以及 `DB`、`MAIL_STORAGE`、`EMAIL` 绑定。
 
 GitHub Actions 在 PR 和分支执行检查，在 `main` 检查成功后部署；生产参数使用 GitHub `production` environment 的 variables/secrets。旧 Terraform 配置仅保存在 `docs/legacy/` 供回退参考，不再运行。
 

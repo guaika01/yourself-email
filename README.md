@@ -12,7 +12,7 @@
 
 > Version 1.0.0 has been archived on the [1.x.x branch](https://github.com/hocgin/yourself-email/tree/1.x.x).
 
-A multi-domain private email system running in a single Cloudflare Worker. React 19 + Vite + HeroUI v3 frontend, Hono API, Dove SSO standard OIDC login, D1 for metadata and a private R2 bucket for bodies and attachments. Inbound mail arrives via Email Routing; outbound mail is sent natively via Cloudflare Email Service.
+A multi-domain private email system running in a single Cloudflare Worker. React 19 + Vite + HeroUI v3 frontend, Hono API, Cloudflare Access login, D1 for metadata and a private R2 bucket for bodies and attachments. Inbound mail arrives via Email Routing; outbound mail is sent natively via Cloudflare Email Service.
 
 `workers/` is the only application directory. The legacy Pages, Next.js, MailChannels and wildcard admin have been removed.
 
@@ -21,7 +21,7 @@ A multi-domain private email system running in a single Cloudflare Worker. React
 - **Multi-domain mailboxes**: manage multiple domains and mailboxes in one place, with manual mailbox creation, auto-creation on first inbound message, display names, and per-domain/per-mailbox enable toggles.
 - **Send & receive**: receive via Email Routing and send via Cloudflare Email Service, with reply, CC, BCC, attachment upload/download, delivery status tracking, and edit-and-retry after failures.
 - **Mail management**: inbox, sent, archive and trash folders, read/unread flags, unread filter, subject/sender/summary search, and conversation history.
-- **SSO & shared access**: Dove SSO standard OIDC login; assign multiple mailboxes to each account with independent read and send permissions. Multiple accounts can share a mailbox and its mail state.
+- **SSO & shared access**: Cloudflare Access login; assign multiple mailboxes to each account with independent read and send permissions. Multiple accounts can share a mailbox and its mail state.
 - **Admin console**: centrally manage domains, mailboxes, account grants, API keys, email templates, webhooks and API call logs, with both desktop and mobile layouts.
 - **External API**: send/receive mail and read attachments per mailbox via Bearer API keys, with permission scopes, expiry, enable/revoke, per-minute and per-day quotas, and idempotent sending.
 - **Email templates**: edit subject, HTML and plain-text bodies; define variables, default values and mock values, with sandboxed preview, test sends, draft versions, independent publishing, and per-mailbox availability limits.
@@ -88,9 +88,9 @@ Integration tests run on the Workers runtime with isolated local D1, R2 and mock
 
 ## Deployment
 
-Follow the [full deployment guide](docs/deployment.md) to create **new** D1 and R2 resources, configure the SSO client, deploy, and switch domains over. Existing databases are not migrated or wiped.
+Follow the [full deployment guide](docs/deployment.md) to create **new** D1 and R2 resources, configure Cloudflare Access, deploy, and switch domains over. Existing databases are not migrated or wiped.
 
-Production requires `ADMIN_EMAIL`, `APP_URL`, `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_RESOURCE`, the `SSO_CLIENT_SECRET` secret, plus the `DB`, `MAIL_STORAGE` and `EMAIL` bindings.
+Production requires `ADMIN_EMAIL`, `APP_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD, plus the `DB`, `MAIL_STORAGE` and `EMAIL` bindings.
 
 GitHub Actions runs checks on PRs and branches and deploys after `main` passes; production parameters come from the GitHub `production` environment's variables/secrets. The legacy Terraform config is only kept under `docs/legacy/` for rollback reference and no longer runs.
 

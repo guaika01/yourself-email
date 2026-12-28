@@ -49,9 +49,8 @@ jobs:
       D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME }}
       R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME }}
       WEBHOOK_QUEUE_NAME: ${{ vars.WEBHOOK_QUEUE_NAME }}
-      SSO_ISSUER: ${{ vars.SSO_ISSUER }}
-      SSO_CLIENT_ID: ${{ vars.SSO_CLIENT_ID }}
-      SSO_RESOURCE: ${{ vars.SSO_RESOURCE }}
+      ACCESS_TEAM_DOMAIN: ${{ vars.ACCESS_TEAM_DOMAIN }}
+      ACCESS_AUD: ${{ vars.ACCESS_AUD }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -66,22 +65,19 @@ jobs:
       - run: node scripts/configure-deploy.mjs
       - name: Validate production credentials before migrations
         env:
-          SSO_CLIENT_SECRET: ${{ secrets.SSO_CLIENT_SECRET }}
           WEBHOOK_MASTER_KEY: ${{ secrets.WEBHOOK_MASTER_KEY }}
         run: node scripts/validate-deploy-secrets.mjs
       - run: pnpm build
       - run: pnpm exec wrangler deploy --dry-run
       - run: pnpm db:migrate:remote
-      - name: Deploy one version with SSO secret
+      - name: Deploy with webhook secret
         env:
-          SSO_CLIENT_SECRET: ${{ secrets.SSO_CLIENT_SECRET }}
           WEBHOOK_MASTER_KEY: ${{ secrets.WEBHOOK_MASTER_KEY }}
         run: |
           node --input-type=module <<'JS'
           import {writeFileSync} from 'node:fs';
-          if (!process.env.SSO_CLIENT_SECRET) throw new Error('SSO_CLIENT_SECRET is required');
           if (!process.env.WEBHOOK_MASTER_KEY || Buffer.from(process.env.WEBHOOK_MASTER_KEY, 'base64').length !== 32) throw new Error('WEBHOOK_MASTER_KEY must be a base64-encoded 32-byte secret');
-          writeFileSync(`${process.env.RUNNER_TEMP}/mail-secrets.json`, JSON.stringify({SSO_CLIENT_SECRET: process.env.SSO_CLIENT_SECRET, WEBHOOK_MASTER_KEY: process.env.WEBHOOK_MASTER_KEY}), {mode:0o600});
+          writeFileSync(`${process.env.RUNNER_TEMP}/mail-secrets.json`, JSON.stringify({WEBHOOK_MASTER_KEY: process.env.WEBHOOK_MASTER_KEY}), {mode:0o600});
           JS
           trap 'rm -f "$RUNNER_TEMP/mail-secrets.json"' EXIT
           pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/mail-secrets.json"

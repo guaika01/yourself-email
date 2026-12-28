@@ -1,4 +1,9 @@
-import { beforeEach, inject } from 'vitest';
+import { beforeEach, inject, vi } from 'vitest';
+vi.mock('jose', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('jose')>();
+	const { publicJwk } = await import('./access-keys');
+	return { ...actual, createRemoteJWKSet: () => actual.createLocalJWKSet({ keys: [publicJwk] }) };
+});
 import { env } from 'cloudflare:workers';
 import { applyD1Migrations } from 'cloudflare:test';
 declare module 'vitest' {

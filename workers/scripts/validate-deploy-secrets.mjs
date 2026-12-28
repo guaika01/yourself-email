@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
 export function validateDeploySecrets(env) {
-	for (const key of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'SSO_CLIENT_SECRET', 'WEBHOOK_MASTER_KEY']) {
+	for (const key of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'WEBHOOK_MASTER_KEY']) {
 		if (!env[key]?.trim()) throw new Error(`Missing deployment secret: ${key}`);
 	}
 	if (!/^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID))

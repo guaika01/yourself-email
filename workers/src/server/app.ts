@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { ZodError } from 'zod';
 import { ApiError, ok, origin, type AppEnv } from './core';
-import { auth, authenticate } from './auth';
+import { authenticate } from './access';
 import { admin } from './admin';
 import { mailRoutes, fileRoutes } from './messages';
 import { listMailboxes } from './permissions';
@@ -34,7 +34,6 @@ app.use('/api/*', async (c, next) => {
 	else await browserBodyLimit(c, next);
 });
 app.get('/health', (c) => c.json({ status: 'ok' }));
-app.route('/api/auth', auth);
 app.route('/api/open/v1', openApi);
 app.use('/api/*', async (c, next) => {
 	await authenticate(c);

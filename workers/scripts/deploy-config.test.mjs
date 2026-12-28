@@ -15,8 +15,8 @@ const env = {
 	D1_DATABASE_NAME: 'mail-db',
 	R2_BUCKET_NAME: 'mail-storage',
 	WEBHOOK_QUEUE_NAME: 'mail-webhooks',
-	SSO_CLIENT_ID: 'client',
-	SSO_RESOURCE: 'resource',
+	ACCESS_TEAM_DOMAIN: 'https://test-team.cloudflareaccess.com',
+	ACCESS_AUD: 'a'.repeat(64),
 };
 
 test('production configuration targets the requested resources and domain', () => {
@@ -38,8 +38,8 @@ test('rejects missing or unsafe production settings', () => {
 		{ WORKER_NAME: '' }, { APP_URL: 'http://mail.example.com' },
 		{ APP_URL: 'https://mail.example.com/path' }, { APP_URL: 'https://user@mail.example.com' },
 		{ D1_DATABASE_ID: '00000000-0000-0000-0000-000000000000' },
-		{ D1_DATABASE_ID: 'not-an-id' }, { SSO_CLIENT_ID: '' }, { ADMIN_EMAIL: 'invalid' },
-		{ SSO_ISSUER: 'http://sso.example.com' },
+		{ D1_DATABASE_ID: 'not-an-id' }, { ACCESS_AUD: '' }, { ADMIN_EMAIL: 'invalid' },
+		{ ACCESS_TEAM_DOMAIN: 'https://evil.example.com' },
 	]) assert.throws(() => configureDeploy(config, { ...env, ...patch }));
 });
 
@@ -47,10 +47,9 @@ test('validates credentials without including them in errors', () => {
 	const secrets = {
 		CLOUDFLARE_API_TOKEN: 'test-token',
 		CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
-		SSO_CLIENT_SECRET: 'test-secret',
 		WEBHOOK_MASTER_KEY: Buffer.alloc(32, 7).toString('base64'),
 	};
 	assert.doesNotThrow(() => validateDeploySecrets(secrets));
 	assert.throws(() => validateDeploySecrets({ ...secrets, WEBHOOK_MASTER_KEY: 'bad-key' }), /WEBHOOK_MASTER_KEY/);
-	assert.throws(() => validateDeploySecrets({ ...secrets, SSO_CLIENT_SECRET: '' }), /SSO_CLIENT_SECRET/);
+	assert.throws(() => validateDeploySecrets({ ...secrets, CLOUDFLARE_API_TOKEN: '' }), /CLOUDFLARE_API_TOKEN/);
 });
