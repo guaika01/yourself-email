@@ -22,7 +22,7 @@ const env = {
 test('production configuration targets the requested resources and domain', () => {
 	const result = configureDeploy(config, env);
 	assert.equal(result.name, env.WORKER_NAME);
-	assert.deepEqual(result.routes, [{ pattern: 'mail.example.com', custom_domain: true }]);
+	assert.equal(result.routes, undefined);
 	assert.equal(result.vars.APP_URL, env.APP_URL);
 	assert.equal(result.vars.ADMIN_EMAIL, 'admin@example.com');
 	assert.equal(result.d1_databases[0].database_id, env.D1_DATABASE_ID);
