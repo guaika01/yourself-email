@@ -57,6 +57,18 @@ export const sessions = sqliteTable(
 	},
 	(t) => [index('session_expiry').on(t.expiresAt)],
 );
+export const mailboxCredentials = sqliteTable('mailbox_credentials', {
+	mailboxId: text().primaryKey().references(() => mailboxes.id),
+	userId: text().notNull().unique().references(() => users.id),
+	passwordHash: text(),
+	inviteHash: text().unique(),
+	inviteExpiresAt: integer(),
+});
+export const loginLimits = sqliteTable('login_limits', {
+	key: text().primaryKey(),
+	attempts: integer().notNull(),
+	expiresAt: integer().notNull(),
+});
 export const loginTransactions = sqliteTable('login_transactions', {
 	hash: text().primaryKey(),
 	state: text().notNull(),

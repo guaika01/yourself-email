@@ -21,13 +21,15 @@ pnpm db:migrate:remote
 
 ## 2. 配置 Cloudflare Access
 
-在 Cloudflare Zero Trust 的 Access 应用中添加自托管应用，目标填写应用域名。为个人使用创建 Allow 策略，仅包含管理员邮箱，并启用可用的邮箱验证登录方式。不要添加 Everyone 规则。
+在 Cloudflare Zero Trust 的 Access 应用中添加自托管应用，目标填写 `应用域名/api/auth/access`。创建 Allow 策略，仅包含管理员邮箱。该路径用于管理员通过 Cloudflare 登录，普通邮箱使用应用内密码登录。不要将整个域名设为 Access 必经路径，否则普通邮箱无法进入。
 
 - 从应用的其他设置中复制 Application Audience (AUD) Tag。
 - 从 Zero Trust 设置中获取团队域名，格式为 `https://<team>.cloudflareaccess.com`。
 - 将两者分别设置为 `ACCESS_AUD` 和 `ACCESS_TEAM_DOMAIN`。应用验证 Access JWT 的签名、issuer、audience 和有效期。
 - `ADMIN_EMAIL` 应与 Access 验证的管理员邮箱一致。现有 Dove 身份绑定会拒绝自动重新绑定，需要先核查并迁移对应用户身份。
 - 域名级 Access 保护也会限制外部 API 客户端；如需开放机器 API，须单独设计受保护的服务访问策略，并保留应用的 Bearer 权限检查。
+- 管理员在邮箱管理中编辑邮箱，生成一次性激活链接，通过安全渠道交给使用者。链接 24 小时有效，使用者自行设置至少 12 位密码。重新生成会重置密码并撤销该账号会话。
+- 密码哈希使用随机盐和由 `WEBHOOK_MASTER_KEY` 派生的专用密钥。轮换此密钥会使现有密码无法验证，需要为用户重新生成激活链接。
 
 ## 3. 构建、配置和部署
 

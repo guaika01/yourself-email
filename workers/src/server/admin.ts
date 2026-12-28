@@ -4,6 +4,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { domainInput, grantInput, mailboxInput } from '../shared/contracts';
 import { ApiError, chunks, db, id, ok, type AppEnv } from './core';
 import { domains, mailboxes, users, grants } from './schema';
+import { createMailboxInvite } from './local-auth';
 export const admin = new Hono<AppEnv>();
 admin.use('*', async (c, next) => {
 	if (!c.get('user').isAdmin) throw new ApiError(403, 'FORBIDDEN', '需要管理员权限');
@@ -33,6 +34,7 @@ admin.patch('/domains/:id', async (c) => {
 	return c.json(ok(row));
 });
 admin.get('/mailboxes', async (c) => c.json(ok(await db(c.env).select().from(mailboxes).orderBy(mailboxes.address))));
+admin.post('/mailboxes/:id/invite', async (c) => c.json(ok(await createMailboxInvite(c.env, c.req.param('id')))));
 admin.post('/mailboxes', async (c) => {
 	const body = mailboxInput.parse(await c.req.json());
 	const domain = await db(c.env)

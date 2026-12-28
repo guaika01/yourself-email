@@ -1,7 +1,7 @@
 import { stmt } from './sql';
 import { and, eq, isNull, lt } from 'drizzle-orm';
 import { db, type Bindings } from './core';
-import { attachments, sessions, loginTransactions, messages } from './schema';
+import { attachments, sessions, loginTransactions, messages, loginLimits } from './schema';
 export async function cleanup(env: Bindings) {
 	await env.DB.batch([
 		stmt(env, 'DELETE FROM api_call_logs WHERE createdAt<?', Date.now() - 30 * 86400000),
@@ -21,6 +21,7 @@ export async function cleanup(env: Bindings) {
 	}
 	await conn.batch([
 		conn.delete(sessions).where(lt(sessions.expiresAt, now)),
+		conn.delete(loginLimits).where(lt(loginLimits.expiresAt, now)),
 		conn.delete(loginTransactions).where(lt(loginTransactions.expiresAt, now)),
 		conn
 			.update(messages)
